@@ -15,12 +15,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.TeamColor;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -263,19 +266,31 @@ public final class LifeManager {
 
 
     // Update only when life data changes or a player joins; no per-tick work.
+    // A private scoreboard team per player controls the TAB name color and life suffix.
     private static void refreshTabNames() {
         if (server == null) return;
+        var scoreboard = server.getScoreboard();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            int amount = LIVES.getOrDefault(player.getUUID(), 0);
-            String color;
-            if (amount <= 1) color = "§4";
-            else if (amount <= 3) color = "§c";
-            else if (amount <= 5) color = "§e";
-            else color = "§a";
+            Integer lives = LIVES.get(player.getUUID());
+            // Players who have not received their first distribution stay completely untouched.
+            if (lives == null) continue;
 
-            player.setTabListDisplayName(net.minecraft.network.chat.Component.literal(
-                player.getName().getString() + " §8[ " + color + "❤ " + amount + "§8 ]"
-            ));
+            TeamColor nameColor;
+            if (lives == 0) nameColor = TeamColor.GRAY;
+            else if (lives == 1) nameColor = TeamColor.DARK_RED;
+            else if (lives <= 3) nameColor = TeamColor.RED;
+            else if (lives <= 5) nameColor = TeamColor.YELLOW;
+            else if (lives == 6) nameColor = TeamColor.GREEN;
+            else nameColor = TeamColor.DARK_GREEN;
+
+            String teamName = "hardlife_" + player.getUUID().toString().replace("-", "");
+            PlayerTeam team = scoreboard.getPlayerTeam(teamName);
+            if (team == null) team = scoreboard.addPlayerTeam(teamName);
+            team.setColor(Optional.of(nameColor));
+            team.setPlayerSuffix(net.minecraft.network.chat.Component.literal(
+                " [ ❤ " + lives + " ]"
+            ).withStyle(net.minecraft.ChatFormatting.GRAY));
+            scoreboard.addPlayerToTeam(player.getScoreboardName(), team);
         }
     }
 
