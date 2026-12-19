@@ -11,7 +11,7 @@ public final class HardLife implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Hard Life is loading.");
-        // Gameplay modules are registered here as they are implemented.
+        LifeManager.register();
+        LOGGER.info("Hard Life gameplay systems registered.");
     }
 }
