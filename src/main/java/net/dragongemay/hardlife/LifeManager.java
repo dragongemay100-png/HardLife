@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -41,6 +42,7 @@ public final class LifeManager {
             load();
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(currentServer -> save());
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, currentServer) -> refreshTabNames());
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             dispatcher.register(Commands.literal("life")
@@ -85,6 +87,7 @@ public final class LifeManager {
             int remaining = current - 1;
             LIVES.put(player.getUUID(), remaining);
             save();
+            refreshTabNames();
             if (remaining == 0) {
                 player.setGameMode(GameType.SPECTATOR);
                 player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -119,6 +122,7 @@ public final class LifeManager {
         int current = LIVES.getOrDefault(target.getUUID(), 0);
         LIVES.put(target.getUUID(), current + amount);
         save();
+        refreshTabNames();
 
         boolean revived = target.gameMode.getGameModeForPlayer() == GameType.SPECTATOR && current == 0;
         if (revived) {
@@ -159,6 +163,7 @@ public final class LifeManager {
         }
         started = true;
         save();
+        refreshTabNames();
         final int selected = count;
         source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(
             "Hard Life started. Random lives assigned to " + selected + " online players."
@@ -184,6 +189,7 @@ public final class LifeManager {
         int amount = ThreadLocalRandom.current().nextInt(2, 8);
         LIVES.put(target.getUUID(), amount);
         save();
+        refreshTabNames();
 
         boolean revived = target.gameMode.getGameModeForPlayer() == GameType.SPECTATOR;
         if (revived) {
@@ -241,6 +247,7 @@ public final class LifeManager {
                 Set.of(), target.getYRot(), target.getXRot(), false);
         }
         save();
+        refreshTabNames();
 
         sender.sendSystemMessage(net.minecraft.network.chat.Component.literal(
             "§aYou gifted " + amount + " life(s) to " + target.getName().getString() + "."
@@ -252,6 +259,24 @@ public final class LifeManager {
             target.sendSystemMessage(net.minecraft.network.chat.Component.literal("§aYou have been revived!"));
         }
         return amount;
+    }
+
+
+    // Update only when life data changes or a player joins; no per-tick work.
+    private static void refreshTabNames() {
+        if (server == null) return;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            int amount = LIVES.getOrDefault(player.getUUID(), 0);
+            String color;
+            if (amount <= 1) color = "§4";
+            else if (amount <= 3) color = "§c";
+            else if (amount <= 5) color = "§e";
+            else color = "§a";
+
+            player.setTabListDisplayName(net.minecraft.network.chat.Component.literal(
+                player.getName().getString() + " §8[ " + color + "❤ " + amount + "§8 ]"
+            ));
+        }
     }
 
     private static void load() {
