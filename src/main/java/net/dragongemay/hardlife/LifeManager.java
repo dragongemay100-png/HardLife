@@ -48,7 +48,7 @@ public final class LifeManager {
             dispatcher.register(Commands.literal("life")
                 .executes(context -> showLives(context.getSource()))
                 .then(Commands.literal("start")
-                    .requires(Commands.LEVEL_GAMEMASTERS)
+                    .requires(source -> source.hasPermission(2))
                     .executes(context -> start(context.getSource()))
                     .then(Commands.argument("player", EntityArgument.player())
                         .executes(context -> startForPlayer(
@@ -61,7 +61,7 @@ public final class LifeManager {
                         EntityArgument.getPlayer(context, "player")
                     )))
                 .then(Commands.literal("give")
-                    .requires(Commands.LEVEL_GAMEMASTERS)
+                    .requires(source -> source.hasPermission(2))
                     .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                         .then(Commands.argument("player", EntityArgument.player())
                             .executes(context -> giveLives(
