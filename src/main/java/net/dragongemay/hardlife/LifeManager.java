@@ -50,6 +50,20 @@ public final class LifeManager {
                 .then(Commands.literal("start")
                     .requires(source -> source.hasPermission(2))
                     .executes(context -> start(context.getSource())))
+                .then(Commands.argument("player", EntityArgument.player())
+                    .executes(context -> showLives(
+                        context.getSource(),
+                        EntityArgument.getPlayer(context, "player")
+                    )))
+                .then(Commands.literal("give")
+                    .requires(source -> source.hasPermission(2))
+                    .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("player", EntityArgument.player())
+                            .executes(context -> giveLives(
+                                context.getSource(),
+                                IntegerArgumentType.getInteger(context, "amount"),
+                                EntityArgument.getPlayer(context, "player")
+                            )))))
                 .then(Commands.literal("gift")
                     .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                         .then(Commands.argument("player", EntityArgument.player())
@@ -87,6 +101,42 @@ public final class LifeManager {
         source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(
             "§6Hard Life §8» §fYou have §e" + amount + " §flives."
         ), false);
+        return amount;
+    }
+
+    private static int showLives(CommandSourceStack source, ServerPlayer target) {
+        int amount = LIVES.getOrDefault(target.getUUID(), 0);
+        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+            "§6Hard Life §8» §f" + target.getName().getString() + " has §e" + amount + " §flives."
+        ), false);
+        return amount;
+    }
+
+    private static int giveLives(CommandSourceStack source, int amount, ServerPlayer target) {
+        int current = LIVES.getOrDefault(target.getUUID(), 0);
+        LIVES.put(target.getUUID(), current + amount);
+        save();
+
+        boolean revived = target.gameMode.getGameModeForPlayer() == GameType.SPECTATOR && current == 0;
+        if (revived) {
+            target.setGameMode(GameType.SURVIVAL);
+            BlockPos spawn = source.getServer().overworld().getSharedSpawnPos();
+            target.teleportTo(source.getServer().overworld(),
+                spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
+                Set.of(), target.getYRot(), target.getXRot());
+        }
+
+        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+            "§aAdded §e" + amount + " §alife(s) to §f" + target.getName().getString()
+                + "§a. Total: §e" + (current + amount)
+        ), true);
+        target.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+            "§6Hard Life §8» §fAn administrator gave you §e" + amount
+                + " §flife(s). Your total: §e" + (current + amount)
+        ));
+        if (revived) {
+            target.sendSystemMessage(net.minecraft.network.chat.Component.literal("§aYou have been revived!"));
+        }
         return amount;
     }
 
