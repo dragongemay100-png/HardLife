@@ -289,7 +289,7 @@ public final class LifeManager {
             team.setColor(Optional.of(nameColor));
             team.setPlayerSuffix(net.minecraft.network.chat.Component.literal(
                 " [ ❤ " + lives + " ]"
-            ).withStyle(net.minecraft.ChatFormatting.GRAY));
+            ));
             scoreboard.addPlayerToTeam(player.getScoreboardName(), team);
         }
     }
