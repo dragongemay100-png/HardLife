@@ -1,7 +1,6 @@
 package net.dragongemay.hardlife;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -12,7 +11,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.LevelResource;
@@ -22,15 +20,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 public final class LifeManager {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Random RANDOM = new Random();
+    // Compact JSON avoids unnecessary formatting and temporary string allocation.
+    private static final Gson GSON = new Gson();
     private static final Map<UUID, Integer> LIVES = new HashMap<>();
-    private static MinecraftServer server;
+    private static net.minecraft.server.MinecraftServer server;
     private static Path saveFile;
     private static boolean started;
 
@@ -48,7 +46,7 @@ public final class LifeManager {
             dispatcher.register(Commands.literal("life")
                 .executes(context -> showLives(context.getSource()))
                 .then(Commands.literal("start")
-                    .requires(source -> source.hasPermission(2))
+                    .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                     .executes(context -> start(context.getSource()))
                     .then(Commands.argument("player", EntityArgument.player())
                         .executes(context -> startForPlayer(
@@ -61,7 +59,7 @@ public final class LifeManager {
                         EntityArgument.getPlayer(context, "player")
                     )))
                 .then(Commands.literal("give")
-                    .requires(source -> source.hasPermission(2))
+                    .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                     .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                         .then(Commands.argument("player", EntityArgument.player())
                             .executes(context -> giveLives(
@@ -152,7 +150,7 @@ public final class LifeManager {
         }
         int count = 0;
         for (ServerPlayer player : source.getServer().getPlayerList().getPlayers()) {
-            int amount = 2 + RANDOM.nextInt(6);
+            int amount = ThreadLocalRandom.current().nextInt(2, 8);
             LIVES.put(player.getUUID(), amount);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "§6Hard Life §8» §fYour starting lives: §e" + amount
@@ -183,7 +181,7 @@ public final class LifeManager {
             return 0;
         }
 
-        int amount = 2 + RANDOM.nextInt(6);
+        int amount = ThreadLocalRandom.current().nextInt(2, 8);
         LIVES.put(target.getUUID(), amount);
         save();
 
