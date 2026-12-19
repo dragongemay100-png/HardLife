@@ -48,15 +48,20 @@ public final class LifeManager {
             dispatcher.register(Commands.literal("life")
                 .executes(context -> showLives(context.getSource()))
                 .then(Commands.literal("start")
-                    .requires(source -> source.hasPermission(2))
-                    .executes(context -> start(context.getSource())))
+                    .requires(Commands.LEVEL_GAMEMASTERS)
+                    .executes(context -> start(context.getSource()))
+                    .then(Commands.argument("player", EntityArgument.player())
+                        .executes(context -> startForPlayer(
+                            context.getSource(),
+                            EntityArgument.getPlayer(context, "player")
+                        ))))
                 .then(Commands.argument("player", EntityArgument.player())
                     .executes(context -> showLives(
                         context.getSource(),
                         EntityArgument.getPlayer(context, "player")
                     )))
                 .then(Commands.literal("give")
-                    .requires(source -> source.hasPermission(2))
+                    .requires(Commands.LEVEL_GAMEMASTERS)
                     .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                         .then(Commands.argument("player", EntityArgument.player())
                             .executes(context -> giveLives(
@@ -120,10 +125,10 @@ public final class LifeManager {
         boolean revived = target.gameMode.getGameModeForPlayer() == GameType.SPECTATOR && current == 0;
         if (revived) {
             target.setGameMode(GameType.SURVIVAL);
-            BlockPos spawn = source.getServer().overworld().getSharedSpawnPos();
+            BlockPos spawn = source.getServer().overworld().getRespawnData().globalPos().pos();
             target.teleportTo(source.getServer().overworld(),
                 spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
-                Set.of(), target.getYRot(), target.getXRot());
+                Set.of(), target.getYRot(), target.getXRot(), false);
         }
 
         source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(
@@ -163,6 +168,52 @@ public final class LifeManager {
         return count;
     }
 
+    private static int startForPlayer(CommandSourceStack source, ServerPlayer target) {
+        if (!started) {
+            source.sendFailure(net.minecraft.network.chat.Component.literal(
+                "Start Hard Life for the server first with /life start."
+            ));
+            return 0;
+        }
+
+        if (LIVES.getOrDefault(target.getUUID(), 0) > 0) {
+            source.sendFailure(net.minecraft.network.chat.Component.literal(
+                target.getName().getString() + " already has lives."
+            ));
+            return 0;
+        }
+
+        int amount = 2 + RANDOM.nextInt(6);
+        LIVES.put(target.getUUID(), amount);
+        save();
+
+        boolean revived = target.gameMode.getGameModeForPlayer() == GameType.SPECTATOR;
+        if (revived) {
+            target.setGameMode(GameType.SURVIVAL);
+            BlockPos spawn = source.getServer().overworld().getRespawnData().globalPos().pos();
+            target.teleportTo(source.getServer().overworld(),
+                spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
+                Set.of(), target.getYRot(), target.getXRot(), false);
+        }
+
+        net.minecraft.network.chat.Component announcement = net.minecraft.network.chat.Component.literal(
+            "§6Hard Life §8» §f" + target.getName().getString()
+                + " §areceived a random starting amount of §e" + amount + " §alives!"
+        );
+        for (ServerPlayer online : source.getServer().getPlayerList().getPlayers()) {
+            online.sendSystemMessage(announcement);
+        }
+        if (revived) {
+            target.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "§aYou have been revived and returned to spawn!"
+            ));
+        }
+        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+            "Assigned " + amount + " random lives to " + target.getName().getString() + "."
+        ), true);
+        return amount;
+    }
+
     private static int gift(CommandSourceStack source, int amount, ServerPlayer target)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer sender = source.getPlayerOrException();
@@ -186,10 +237,10 @@ public final class LifeManager {
         boolean revived = target.gameMode.getGameModeForPlayer() == GameType.SPECTATOR && targetLives == 0;
         if (revived) {
             target.setGameMode(GameType.SURVIVAL);
-            BlockPos spawn = source.getServer().overworld().getSharedSpawnPos();
+            BlockPos spawn = source.getServer().overworld().getRespawnData().globalPos().pos();
             target.teleportTo(source.getServer().overworld(),
                 spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
-                Set.of(), target.getYRot(), target.getXRot());
+                Set.of(), target.getYRot(), target.getXRot(), false);
         }
         save();
 
