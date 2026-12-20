@@ -9,7 +9,8 @@
   "icon": "assets/hardlife/icon.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["net.dragongemay.hardlife.HardLife"]
+    "main": ["net.dragongemay.hardlife.HardLife"],
+    "client": ["net.dragongemay.hardlife.client.HardLifeClient"]
   },
   "depends": {
     "fabricloader": ">=0.20.1",
