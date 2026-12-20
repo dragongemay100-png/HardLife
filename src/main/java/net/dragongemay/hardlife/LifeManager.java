@@ -19,6 +19,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.scores.PlayerTeam;
@@ -292,10 +293,10 @@ public final class LifeManager {
         ServerPlayNetworking.send(receiver, new SoulTransferPayload(donorName, receiverName, amount, false));
 
         // Soul particles appear at both players, without affecting gameplay or other players.
-        donor.serverLevel().sendParticles(ParticleTypes.SOUL,
+        ((ServerLevel) donor.level()).sendParticles(ParticleTypes.SOUL,
                 donor.getX(), donor.getY() + 1.0, donor.getZ(),
                 18, 0.45, 0.65, 0.45, 0.025);
-        receiver.serverLevel().sendParticles(ParticleTypes.SOUL,
+        ((ServerLevel) receiver.level()).sendParticles(ParticleTypes.SOUL,
                 receiver.getX(), receiver.getY() + 1.0, receiver.getZ(),
                 24, 0.55, 0.75, 0.55, 0.035);
         receiver.serverLevel().sendParticles(ParticleTypes.END_ROD,
