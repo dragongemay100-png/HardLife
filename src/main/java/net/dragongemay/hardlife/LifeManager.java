@@ -343,16 +343,11 @@ public final class LifeManager {
     private static void removeVanillaTotemsFromInventories() {
         if (server == null) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            removeTotems(player.getInventory().items);
-            removeTotems(player.getInventory().armor);
-            removeTotems(player.getInventory().offhand);
-        }
-    }
-
-    private static void removeTotems(java.util.List<ItemStack> stacks) {
-        for (int i = 0; i < stacks.size(); i++) {
-            if (stacks.get(i).is(Items.TOTEM_OF_UNDYING)) {
-                stacks.set(i, ItemStack.EMPTY);
+            var inventory = player.getInventory();
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                if (inventory.getItem(slot).is(Items.TOTEM_OF_UNDYING)) {
+                    inventory.setItem(slot, ItemStack.EMPTY);
+                }
             }
         }
     }
