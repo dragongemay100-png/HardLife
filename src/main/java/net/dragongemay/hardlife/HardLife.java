@@ -1,6 +1,7 @@
 package net.dragongemay.hardlife;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -11,6 +12,7 @@ public final class HardLife implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        PayloadTypeRegistry.clientboundPlay().register(SoulTransferPayload.TYPE, SoulTransferPayload.CODEC);
         LifeManager.register();
         LOGGER.info("Hard Life gameplay systems registered.");
     }
