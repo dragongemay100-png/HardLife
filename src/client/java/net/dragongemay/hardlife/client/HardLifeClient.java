@@ -6,11 +6,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.resources.Identifier;
 import net.dragongemay.hardlife.HardLife;
+import net.dragongemay.hardlife.HardLifeItems;
 import net.dragongemay.hardlife.SoulTransferPayload;
 import net.dragongemay.hardlife.TotemActivationPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 public final class HardLifeClient implements ClientModInitializer {
     @Override
@@ -20,7 +20,7 @@ public final class HardLifeClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(TotemActivationPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> Minecraft.getInstance().gameRenderer.displayItemActivation(
-                        new ItemStack(Items.TOTEM_OF_UNDYING))));
+                        new ItemStack(HardLifeItems.HARD_LIFE_HEART))));
 
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.CHAT,
