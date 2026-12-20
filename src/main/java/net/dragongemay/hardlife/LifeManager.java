@@ -7,6 +7,10 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -35,6 +39,14 @@ public final class LifeManager {
     private static net.minecraft.server.MinecraftServer server;
     private static Path saveFile;
     private static boolean started;
+    private static final Map<UUID, RollAnimation> ROLLS = new HashMap<>();
+    private static final class RollAnimation {
+        int ticksUntilNext = 1;
+        int interval = 1;
+        int elapsed;
+        final int result;
+        RollAnimation(int result) { this.result = result; }
+    }
 
     private LifeManager() {}
 
@@ -46,6 +58,7 @@ public final class LifeManager {
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(currentServer -> save());
         ServerPlayConnectionEvents.JOIN.register((handler, sender, currentServer) -> refreshTabNames());
+        ServerTickEvents.END_SERVER_TICK.register(currentServer -> tickRollAnimations());
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             dispatcher.register(Commands.literal("life")
@@ -159,6 +172,7 @@ public final class LifeManager {
         for (ServerPlayer player : source.getServer().getPlayerList().getPlayers()) {
             int amount = ThreadLocalRandom.current().nextInt(2, 8);
             LIVES.put(player.getUUID(), amount);
+            startRollAnimation(player, amount);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "§6Hard Life §8» §fYour starting lives: §e" + amount
             ));
@@ -191,6 +205,7 @@ public final class LifeManager {
 
         int amount = ThreadLocalRandom.current().nextInt(2, 8);
         LIVES.put(target.getUUID(), amount);
+        startRollAnimation(target, amount);
         save();
         refreshTabNames();
 
@@ -264,6 +279,41 @@ public final class LifeManager {
         return amount;
     }
 
+
+
+    // Private on-screen rolling title for the selected player only.
+    private static void startRollAnimation(ServerPlayer player, int result) {
+        ROLLS.put(player.getUUID(), new RollAnimation(result));
+        player.connection.send(new ClientboundSetTitlesAnimationPacket(2, 35, 8));
+        player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§e§lHARD LIFE")));
+    }
+
+    private static void tickRollAnimations() {
+        if (server == null || ROLLS.isEmpty()) return;
+        var iterator = ROLLS.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            RollAnimation roll = entry.getValue();
+            if (player == null) { iterator.remove(); continue; }
+            roll.elapsed++;
+            if (--roll.ticksUntilNext > 0) continue;
+            if (roll.elapsed >= 42) {
+                player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("§6§l❤  " + roll.result + "  ❤")));
+                player.sendSystemMessage(Component.literal("§6Hard Life §8» §fYour random result: §e" + roll.result + " §flives."));
+                iterator.remove();
+                continue;
+            }
+            int shown = ThreadLocalRandom.current().nextInt(2, 8);
+            String color = switch (ThreadLocalRandom.current().nextInt(6)) {
+                case 0 -> "§c"; case 1 -> "§6"; case 2 -> "§e";
+                case 3 -> "§a"; case 4 -> "§b"; default -> "§d";
+            };
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(color + "§l❤  " + shown + "  ❤")));
+            roll.interval = Math.min(7, roll.interval + 1);
+            roll.ticksUntilNext = roll.interval;
+        }
+    }
 
     // Update only when life data changes or a player joins; no per-tick work.
     // A private scoreboard team per player controls the TAB name color and life suffix.
