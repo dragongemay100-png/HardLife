@@ -9,7 +9,7 @@ A lightweight Minecraft **26.2** mod for **Fabric**. The mod targets both dedica
 - Each death removes one life. At zero lives, the player is moved to Spectator.
 - Players can transfer lives with `/life gift <number> <player>`; the sender must have enough lives.
 - A Spectator can return only after another player gives them a life. Revival returns them to the main Overworld spawn.
-- The Totem-style transfer effect and distinct ghost-style revival effect are planned client/server presentation features.
+- Donating lives with `/life gift <number> <player>` triggers a private animated ghost-style soul-transfer HUD for the donor and recipient, plus soul particles at both players.
 - The **Hard Life Heart** item grants one life when consumed.
 - Life data is stored with the save/world so it follows the world when copied to another server.
 - A small public API/event surface is planned for a later companion Killer & Citizen mod.
