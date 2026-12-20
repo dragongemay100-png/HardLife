@@ -271,10 +271,10 @@ public final class LifeManager {
         showSoulTransfer(sender, target, amount);
 
         sender.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-            "§aYou gifted " + amount + " life(s) to " + target.getName().getString() + "."
+            "§aYou donated " + amount + " soul(s) to " + target.getName().getString() + "."
         ));
         target.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-            "§6Hard Life §8» §fYou received §e" + amount + " §flife(s) from " + sender.getName().getString() + "."
+            "§6Hard Life §8» §fYou received §e" + amount + " §asoul(s) from " + sender.getName().getString() + "."
         ));
         if (revived) {
             target.sendSystemMessage(net.minecraft.network.chat.Component.literal("§aYou have been revived!"));
