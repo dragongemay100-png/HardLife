@@ -12,10 +12,12 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.LevelResource;
@@ -266,6 +268,7 @@ public final class LifeManager {
         }
         save();
         refreshTabNames();
+        showSoulTransfer(sender, target, amount);
 
         sender.sendSystemMessage(net.minecraft.network.chat.Component.literal(
             "§aYou gifted " + amount + " life(s) to " + target.getName().getString() + "."
@@ -280,6 +283,25 @@ public final class LifeManager {
     }
 
 
+
+    private static void showSoulTransfer(ServerPlayer donor, ServerPlayer receiver, int amount) {
+        String donorName = donor.getName().getString();
+        String receiverName = receiver.getName().getString();
+
+        ServerPlayNetworking.send(donor, new SoulTransferPayload(donorName, receiverName, amount, true));
+        ServerPlayNetworking.send(receiver, new SoulTransferPayload(donorName, receiverName, amount, false));
+
+        // Soul particles appear at both players, without affecting gameplay or other players.
+        donor.serverLevel().sendParticles(ParticleTypes.SOUL,
+                donor.getX(), donor.getY() + 1.0, donor.getZ(),
+                18, 0.45, 0.65, 0.45, 0.025);
+        receiver.serverLevel().sendParticles(ParticleTypes.SOUL,
+                receiver.getX(), receiver.getY() + 1.0, receiver.getZ(),
+                24, 0.55, 0.75, 0.55, 0.035);
+        receiver.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                receiver.getX(), receiver.getY() + 1.0, receiver.getZ(),
+                10, 0.35, 0.55, 0.35, 0.015);
+    }
 
     // Private on-screen rolling title for the selected player only.
     private static void startRollAnimation(ServerPlayer player, int result) {
