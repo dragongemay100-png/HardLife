@@ -18,6 +18,10 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameType;
@@ -61,7 +65,10 @@ public final class LifeManager {
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(currentServer -> save());
         ServerPlayConnectionEvents.JOIN.register((handler, sender, currentServer) -> refreshTabNames());
-        ServerTickEvents.END_SERVER_TICK.register(currentServer -> tickRollAnimations());
+        ServerTickEvents.END_SERVER_TICK.register(currentServer -> {
+            tickRollAnimations();
+            removeVanillaTotemsFromInventories();
+        });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             dispatcher.register(Commands.literal("life")
@@ -160,6 +167,7 @@ public final class LifeManager {
             "§6Hard Life §8» §fAn administrator gave you §e" + amount
                 + " §flife(s). Your total: §e" + (current + amount)
         ));
+        playTotemActivation(target);
         if (revived) {
             target.sendSystemMessage(net.minecraft.network.chat.Component.literal("§aYou have been revived!"));
         }
@@ -291,6 +299,7 @@ public final class LifeManager {
 
         ServerPlayNetworking.send(donor, new SoulTransferPayload(donorName, receiverName, amount, true));
         ServerPlayNetworking.send(receiver, new SoulTransferPayload(donorName, receiverName, amount, false));
+        playTotemActivation(receiver);
 
         // Soul particles appear at both players, without affecting gameplay or other players.
         ((ServerLevel) donor.level()).sendParticles(ParticleTypes.SOUL,
@@ -302,6 +311,50 @@ public final class LifeManager {
         ((ServerLevel) receiver.level()).sendParticles(ParticleTypes.END_ROD,
                 receiver.getX(), receiver.getY() + 1.0, receiver.getZ(),
                 10, 0.35, 0.55, 0.35, 0.015);
+    }
+
+
+    /** Adds one life when a Hard Life Heart is used. */
+    public static boolean useHeart(ServerPlayer player) {
+        if (!started) {
+            player.sendSystemMessage(Component.literal("§cHard Life has not started yet."));
+            return false;
+        }
+        int current = LIVES.getOrDefault(player.getUUID(), 0);
+        LIVES.put(player.getUUID(), current + 1);
+        save();
+        refreshTabNames();
+        player.sendSystemMessage(Component.literal("§6Hard Life §8» §aYou used a Hard Life Heart and gained §e1 §alife. Total: §e" + (current + 1)));
+        playTotemActivation(player);
+        return true;
+    }
+
+    /** Sends the vanilla totem pop animation without granting or consuming a vanilla totem. */
+    private static void playTotemActivation(ServerPlayer player) {
+        ServerPlayNetworking.send(player, new TotemActivationPayload());
+        ServerLevel level = (ServerLevel) player.level();
+        level.playSound(null, player, SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                player.getX(), player.getY() + 1.0, player.getZ(),
+                40, 0.55, 0.8, 0.55, 0.12);
+    }
+
+    /** Vanilla totems are not allowed to remain in a player's inventory. */
+    private static void removeVanillaTotemsFromInventories() {
+        if (server == null) return;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            removeTotems(player.getInventory().items);
+            removeTotems(player.getInventory().armor);
+            removeTotems(player.getInventory().offhand);
+        }
+    }
+
+    private static void removeTotems(java.util.List<ItemStack> stacks) {
+        for (int i = 0; i < stacks.size(); i++) {
+            if (stacks.get(i).is(Items.TOTEM_OF_UNDYING)) {
+                stacks.set(i, ItemStack.EMPTY);
+            }
+        }
     }
 
     // Private on-screen rolling title for the selected player only.
