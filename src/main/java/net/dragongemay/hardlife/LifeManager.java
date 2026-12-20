@@ -299,7 +299,7 @@ public final class LifeManager {
         ((ServerLevel) receiver.level()).sendParticles(ParticleTypes.SOUL,
                 receiver.getX(), receiver.getY() + 1.0, receiver.getZ(),
                 24, 0.55, 0.75, 0.55, 0.035);
-        receiver.serverLevel().sendParticles(ParticleTypes.END_ROD,
+        ((ServerLevel) receiver.level()).sendParticles(ParticleTypes.END_ROD,
                 receiver.getX(), receiver.getY() + 1.0, receiver.getZ(),
                 10, 0.35, 0.55, 0.35, 0.015);
     }
