@@ -13,6 +13,8 @@ public final class HardLife implements ModInitializer {
     @Override
     public void onInitialize() {
         PayloadTypeRegistry.clientboundPlay().register(SoulTransferPayload.TYPE, SoulTransferPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(TotemActivationPayload.TYPE, TotemActivationPayload.CODEC);
+        HardLifeItems.register();
         LifeManager.register();
         LOGGER.info("Hard Life gameplay systems registered.");
     }
