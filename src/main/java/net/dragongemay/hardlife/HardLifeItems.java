@@ -1,6 +1,6 @@
 package net.dragongemay.hardlife;
 
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.player.ItemEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -23,7 +23,7 @@ public final class HardLifeItems {
     private HardLifeItems() {}
 
     public static void register() {
-        ItemGroupEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
                 .register(entries -> entries.accept(HARD_LIFE_HEART));
 
         ItemEvents.USE.register((level, player, hand) -> {
