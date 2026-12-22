@@ -28,7 +28,7 @@ public final class HardLifeApi {
 
         int remaining = amount;
         while (remaining > 0) {
-            int stackSize = Math.min(remaining, HardLifeItems.HARD_LIFE_HEART.getMaxStackSize());
+            int stackSize = Math.min(remaining, 16);
             ItemStack stack = new ItemStack(HardLifeItems.HARD_LIFE_HEART, stackSize);
             if (!player.getInventory().add(stack) && !stack.isEmpty()) {
                 player.drop(stack, false);
