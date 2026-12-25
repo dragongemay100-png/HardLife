@@ -315,13 +315,13 @@ public final class LifeManager {
 
 
     /** Returns the player's current life count, or -1 before Hard Life starts. */
-    static int getLives(ServerPlayer player) {
+    public static int getLives(ServerPlayer player) {
         if (player == null || !started) return -1;
         return LIVES.getOrDefault(player.getUUID(), 0);
     }
 
     /** Sets a player's life count and revives a zero-life spectator when needed. */
-    static boolean setLives(ServerPlayer player, int amount) {
+    public static boolean setLives(ServerPlayer player, int amount) {
         if (player == null || !started || amount < 0) return false;
         int previous = LIVES.getOrDefault(player.getUUID(), 0);
         LIVES.put(player.getUUID(), amount);
