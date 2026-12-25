@@ -314,6 +314,37 @@ public final class LifeManager {
     }
 
 
+    /** Returns the player's current life count, or -1 before Hard Life starts. */
+    static int getLives(ServerPlayer player) {
+        if (player == null || !started) return -1;
+        return LIVES.getOrDefault(player.getUUID(), 0);
+    }
+
+    /** Sets a player's life count and revives a zero-life spectator when needed. */
+    static boolean setLives(ServerPlayer player, int amount) {
+        if (player == null || !started || amount < 0) return false;
+        int previous = LIVES.getOrDefault(player.getUUID(), 0);
+        LIVES.put(player.getUUID(), amount);
+        save();
+        refreshTabNames();
+
+        if (amount > 0 && previous <= 0
+                && player.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
+            player.setGameMode(GameType.SURVIVAL);
+            var currentServer = player.getServer();
+            if (currentServer != null) {
+                BlockPos spawn = currentServer.overworld().getRespawnData().globalPos().pos();
+                player.teleportTo(currentServer.overworld(),
+                    spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
+                    Set.of(), player.getYRot(), player.getXRot(), false);
+            }
+        }
+
+        player.sendSystemMessage(Component.literal(
+            "Hard Life: your life count was restored to " + amount + "."));
+        return true;
+    }
+
     /** Adds one life when a Hard Life Heart is used. */
     public static boolean useHeart(ServerPlayer player) {
         if (!started) {
