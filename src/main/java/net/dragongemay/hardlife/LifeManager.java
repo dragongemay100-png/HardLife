@@ -331,7 +331,7 @@ public final class LifeManager {
         if (amount > 0 && previous <= 0
                 && player.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
             player.setGameMode(GameType.SURVIVAL);
-            var currentServer = player.getServer();
+            var currentServer = server;
             if (currentServer != null) {
                 BlockPos spawn = currentServer.overworld().getRespawnData().globalPos().pos();
                 player.teleportTo(currentServer.overworld(),
