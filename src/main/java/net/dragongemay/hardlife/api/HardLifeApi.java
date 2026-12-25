@@ -21,6 +21,16 @@ public final class HardLifeApi {
      * @param amount number of hearts to grant; must be positive
      * @return true when the request was accepted
      */
+    /** Returns the current Hard Life count, or -1 before the system starts. */
+    public static int getLives(ServerPlayer player) {
+        return LifeManager.getLives(player);
+    }
+
+    /** Restores a player's life count and revives a zero-life spectator if needed. */
+    public static boolean setLives(ServerPlayer player, int amount) {
+        return LifeManager.setLives(player, amount);
+    }
+
     public static boolean giveHeart(ServerPlayer player, int amount) {
         if (player == null || amount < 1) {
             return false;
