@@ -1,6 +1,7 @@
 package net.dragongemay.hardlife.api;
 
 import net.dragongemay.hardlife.HardLifeItems;
+import net.dragongemay.hardlife.LifeManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
